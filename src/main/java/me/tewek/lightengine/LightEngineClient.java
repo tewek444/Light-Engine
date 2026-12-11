@@ -5,7 +5,7 @@ import me.tewek.lightengine.client.ColorLightEnv;
 import me.tewek.lightengine.client.LeClientDump;
 import me.tewek.lightengine.client.LightOverlayRenderer;
 import me.tewek.lightengine.client.gui.LightEditorScreen;
-import me.tewek.lightengine.client.gui.UpdateChecker;
+import me.tewek.lightengine.client.gui.Links;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -59,19 +59,14 @@ public final class LightEngineClient {
                         LightOverlayRenderer.announce(LightOverlayRenderer.toggle());
                         return 1;
                     }))
-                    .then(Commands.literal("update_check")
+                    .then(Commands.literal("links")
                             .executes(ctx -> {
-                                UpdateChecker.checkCurrent(LightEngine.LOADER);
-                                tell("LightEngine: checking for updates...");
+                                tell("LightEngine: " + Links.GITHUB);
+                                tell("LightEngine: " + Links.MODRINTH);
+                                tell("LightEngine: " + Links.CURSEFORGE);
+                                tell("LightEngine: " + Links.ISSUES);
                                 return 1;
-                            })
-                            .then(Commands.argument("version", StringArgumentType.word())
-                                    .executes(ctx -> {
-                                        String fake = StringArgumentType.getString(ctx, "version");
-                                        UpdateChecker.check(fake, LightEngine.LOADER);
-                                        tell("LightEngine: checking for updates as " + fake + "...");
-                                        return 1;
-                                    }))));
+                            })));
         }
         for (String root : new String[]{"le", "light_engine"}) {
             event.getDispatcher().register(Commands.literal(root).then(Commands.literal("dump_client").executes(ctx -> LeClientDump.run())));

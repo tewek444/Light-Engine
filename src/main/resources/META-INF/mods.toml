@@ -1,12 +1,14 @@
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="${mod_license}"
+issueTrackerURL="https://github.com/tewek444/Light-Engine/issues"
 
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="Tewek"
+displayURL="https://github.com/tewek444/Light-Engine"
 description='''Per-block light radius and true colored light, with an API for other mods.'''
 
 [[dependencies.${mod_id}]]
