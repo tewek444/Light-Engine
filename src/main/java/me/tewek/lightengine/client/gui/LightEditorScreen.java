@@ -99,16 +99,13 @@ public class LightEditorScreen extends Screen {
     private int logY;
     private int logW;
     private int logH;
-    private LePopup updatePopup;
-    private LeIconButton updateButton;
+    private LePopup linksPopup;
+    private LeIconButton linksButton;
     private LePopup settingsPopup;
     private LeIconButton sceneSettingsButton;
     private LePopup tileMenu;
     private double lastMouseX;
     private double lastMouseY;
-    private UpdateChecker.State lastUpdateState = UpdateChecker.State.IDLE;
-    private LeProgressBar updateBar;
-    private LeLabel updateStatus;
 
     public LightEditorScreen(Screen parent) {
         super(Component.translatable("lightengine.configuration.title"));
@@ -121,16 +118,14 @@ public class LightEditorScreen extends Screen {
     protected void init() {
         this.widgets.clear();
         this.popups.clear();
+        this.linksPopup = null;
         this.focusedField = null;
         int w = this.uiW();
         int h = this.uiH();
 
         this.addButton(new LeIconButton(w - 28, 4, 20, LeIconButton::drawCross, b -> this.onX()));
-        this.updateButton = new LeIconButton(w - 56, 4, 20, LeIconButton::drawDownload, b -> this.openUpdate());
-        this.widgets.add(this.updateButton);
-        if (UpdateChecker.getState() == UpdateChecker.State.IDLE && Config.isCheckUpdates()) {
-            UpdateChecker.checkCurrent(LightEngine.LOADER);
-        }
+        this.linksButton = new LeIconButton(w - 56, 4, 20, LeIconButton::drawLink, b -> this.openLinks());
+        this.widgets.add(this.linksButton);
 
         int lx = 10;
         int lw = 150;
@@ -697,6 +692,7 @@ public class LightEditorScreen extends Screen {
 
     private void closeAll() {
         this.popups.clear();
+        this.linksPopup = null;
         this.closeScreen();
     }
 
@@ -752,189 +748,33 @@ public class LightEditorScreen extends Screen {
         this.popups.push(popup);
     }
 
-    // ----- update checker -----
+    // ----- project links -----
 
-    private void openUpdate() {
-        if (this.updatePopup != null && this.updatePopup.isOpen()) {
+    private void openLinks() {
+        if (this.linksPopup != null && this.linksPopup.isOpen()) {
             return;
         }
-        LePopup popup = new LePopup(360, 250, Component.translatable("lightengine.editor.update"));
-        this.updatePopup = popup;
-        this.lastUpdateState = UpdateChecker.State.IDLE;
-        this.updateBar = null;
-        this.updateStatus = null;
-        this.popups.push(popup);
-        UpdateChecker.State st = UpdateChecker.getState();
-        if (st == UpdateChecker.State.IDLE || st == UpdateChecker.State.FAILED) {
-            UpdateChecker.checkCurrent(LightEngine.LOADER);
-        }
-        this.syncUpdatePopup();
-    }
-
-    @Override
-    public void tick() {
-        super.tick();
-        if (this.updateButton != null) {
-            this.updateButton.setDot(UpdateChecker.getState() == UpdateChecker.State.AVAILABLE);
-        }
-        if (this.updatePopup == null) {
-            return;
-        }
-        if (this.topPopup() != this.updatePopup) {
-            this.updatePopup = null;
-            return;
-        }
-        this.syncUpdatePopup();
-    }
-
-    private void syncUpdatePopup() {
-        LePopup popup = this.updatePopup;
-        if (popup == null) {
-            return;
-        }
-        UpdateChecker.State state = UpdateChecker.getState();
-        if (state == UpdateChecker.State.DOWNLOADING) {
-            if (this.updateBar != null) {
-                double frac = UpdateChecker.fraction();
-                this.updateBar.setFraction(frac);
-                long total = UpdateChecker.assetSize();
-                if (total > 0) {
-                    int pct = (int) (frac * 100.0);
-                    this.updateBar.setText(pct + "%");
-                    if (this.updateStatus != null) {
-                        this.updateStatus.setText(Component.translatable(
-                                "lightengine.editor.downloading", pct + "%"));
-                    }
-                } else {
-                    this.updateBar.setText((UpdateChecker.downloaded() / 1024) + " KB");
-                }
-            }
-            return;
-        }
-        if (state == this.lastUpdateState) {
-            return;
-        }
-        this.lastUpdateState = state;
-        this.fillUpdatePopup();
-    }
-
-    /** Changelog list: plain wrapped text, always fully shown. */
-    private void addUpdateLog(LePopup popup, int inner, int py, int innerW, int px) {
-        Font font = Minecraft.getInstance().font;
-        List<String> wrapped = wrapLines(UpdateChecker.changelog(), font, innerW - 16);
-        List<LeScrollList.Entry> rows = new ArrayList<>();
-        for (int i = 0; i < Math.min(wrapped.size(), 150); i++) {
-            rows.add(new LeScrollList.Entry(null, wrapped.get(i), "", null));
-        }
-        LeScrollList log = new LeScrollList(inner, py + 46, innerW, 168, 14, index -> {
-        });
-        log.setPlain(true);
-        log.setEntries(rows);
-        popup.add(log);
-    }
-
-    /** Word-wrap, preserving blank lines; overlong single words break by chars. */
-    private static List<String> wrapLines(String text, Font font, int maxW) {
-        List<String> out = new ArrayList<>();
-        for (String raw : text.replace("\r", "").split("\n", -1)) {
-            StringBuilder cur = new StringBuilder();
-            for (String word : raw.split(" ")) {
-                if (word.isEmpty()) {
-                    continue;
-                }
-                String trial = cur.length() == 0 ? word : cur + " " + word;
-                if (font.width(trial) <= maxW) {
-                    cur = new StringBuilder(trial);
-                } else {
-                    if (cur.length() > 0) {
-                        out.add(cur.toString());
-                    }
-                    String rest = word;
-                    while (!rest.isEmpty() && font.width(rest) > maxW) {
-                        int k = rest.length() - 1;
-                        while (k > 1 && font.width(rest.substring(0, k)) > maxW) {
-                            k--;
-                        }
-                        out.add(rest.substring(0, k));
-                        rest = rest.substring(k);
-                    }
-                    cur = new StringBuilder(rest);
-                }
-            }
-            out.add(cur.toString());
-        }
-        return out;
-    }
-
-    private void fillUpdatePopup() {
-        LePopup popup = this.updatePopup;
-        if (popup == null) {
-            return;
-        }
-        UpdateChecker.State state = UpdateChecker.getState();
-        popup.children.clear();
-        popup.add(new LeIconButton(popup.panelX(this.uiW()) + 360 - 26,
-                popup.panelY(this.uiH()) + 6, 18, LeIconButton::drawCross, b -> popup.close()));
-        this.updateBar = null;
-        this.updateStatus = null;
+        LePopup popup = new LePopup(220, 150, Component.translatable("lightengine.editor.links"));
+        this.linksPopup = popup;
         int px = popup.panelX(this.uiW());
         int py = popup.panelY(this.uiH());
-        int inner = px + 15;
-        int innerW = 330;
-        switch (state) {
-            case CHECKING, IDLE -> popup.add(new LeLabel(inner, py + 40, innerW,
-                    Component.translatable("lightengine.editor.checking"), LeTheme.TEXT, true));
-            case UPTODATE -> {
-                String installed = UpdateChecker.remoteVersion();
-                if (installed.isEmpty()) {
-                    installed = LightEngine.VERSION;
-                }
-                popup.add(new LeLabel(inner, py + 28, innerW,
-                        Component.translatable("lightengine.editor.installed_version", installed),
-                        LeTheme.ACCENT, true));
-                this.addUpdateLog(popup, inner, py, innerW, px);
-                LeButton updateBtn = new LeButton(px + 105, py + 222, 150, 20,
-                        Component.translatable("lightengine.editor.update_now"), b -> UpdateChecker.download());
-                updateBtn.setActive(false);
-                popup.add(updateBtn);
-            }
-            case AVAILABLE -> {
-                popup.add(new LeLabel(inner, py + 28, innerW,
-                        Component.translatable("lightengine.editor.new_version", UpdateChecker.remoteVersion()),
-                        LeTheme.ACCENT, true));
-                this.addUpdateLog(popup, inner, py, innerW, px);
-                popup.add(new LeButton(px + 105, py + 222, 150, 20,
-                        Component.translatable("lightengine.editor.update_now"), b -> UpdateChecker.download()));
-            }
-            case DOWNLOADING -> {
-                this.updateStatus = new LeLabel(inner, py + 40, innerW,
-                        Component.translatable("lightengine.editor.downloading", "0%"), LeTheme.TEXT, true);
-                popup.add(this.updateStatus);
-                this.updateBar = new LeProgressBar(inner, py + 60, innerW, 20);
-                this.updateBar.setFraction(-1.0);
-                popup.add(this.updateBar);
-            }
-            case DONE -> {
-                popup.add(new LeLabel(inner, py + 40, innerW,
-                        Component.translatable("lightengine.editor.need_restart"), LeTheme.WARN, true));
-                this.updateStatus = new LeLabel(inner, py + 62, innerW, Component.literal(""), LeTheme.BAD, true);
-                popup.add(this.updateStatus);
-                popup.add(new LeButton(px + 105, py + 196, 150, 20,
-                        Component.translatable("lightengine.editor.restart"), b -> {
-                            if (!UpdateChecker.restartToApplyUpdate()) {
-                                this.updateStatus.setText(Component.translatable(
-                                        "lightengine.editor.check_failed", UpdateChecker.error()));
-                            }
-                        }));
-            }
-            case FAILED -> {
-                popup.add(new LeLabel(inner, py + 40, innerW,
-                        Component.translatable("lightengine.editor.check_failed", UpdateChecker.error()),
-                        LeTheme.BAD, true));
-            }
-        }
+        popup.add(new LeIconButton(px + 220 - 26, py + 6, 18, LeIconButton::drawCross, b -> popup.close()));
+        LeButton github = new LeButton(px + 15, py + 38, 190, 20,
+                Component.translatable("lightengine.editor.link_github"), b -> Links.open(Links.GITHUB));
+        github.setIcon(LeIconButton::drawGitHub);
+        popup.add(github);
+        LeButton modrinth = new LeButton(px + 15, py + 64, 190, 20,
+                Component.translatable("lightengine.editor.link_modrinth"), b -> Links.open(Links.MODRINTH));
+        modrinth.setIcon(LeIconButton::drawModrinth);
+        popup.add(modrinth);
+        LeButton curseforge = new LeButton(px + 15, py + 90, 190, 20,
+                Component.translatable("lightengine.editor.link_curseforge"), b -> Links.open(Links.CURSEFORGE));
+        curseforge.setIcon(LeIconButton::drawCurseForge);
+        popup.add(curseforge);
+        popup.add(new LeButton(px + 15, py + 116, 190, 20,
+                Component.translatable("lightengine.editor.link_issues"), b -> Links.open(Links.ISSUES)));
+        this.popups.push(popup);
     }
-
     // ----- search popup (all blocks, list rows) -----
 
     private void openSearch() {
@@ -1054,9 +894,9 @@ public class LightEditorScreen extends Screen {
     }
 
     private void renderTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        if (this.updateButton != null && this.topPopup() == null && this.updateButton.isMouseOver(mouseX, mouseY)) {
+        if (this.linksButton != null && this.topPopup() == null && this.linksButton.isMouseOver(mouseX, mouseY)) {
             LeIconButton.renderTooltip(graphics, this.font, mouseX, mouseY,
-                    this.uiW(), this.uiH(), LeIconButton.dotTooltip());
+                    this.uiW(), this.uiH(), Component.translatable("lightengine.editor.links_tooltip"));
             return;
         }
         if (this.topPopup() != null) {
