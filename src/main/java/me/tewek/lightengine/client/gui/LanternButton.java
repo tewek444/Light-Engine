@@ -15,7 +15,7 @@ public class LanternButton extends Button {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         this.extractDefaultSprite(graphics);
         graphics.item(this.icon, this.getX() + 2, this.getY() + 2);
     }

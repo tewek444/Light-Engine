@@ -68,6 +68,18 @@ public class LightEngineAutotest {
         shot(10, "le_pause");
         this.steps.add(new Step(0, () -> Minecraft.getInstance().gui.setScreen(new LightEditorScreen(null))));
         shot(40, "le_editor");
+        this.steps.add(new Step(0, () -> {
+            LightEditorScreen screen = new LightEditorScreen(null);
+            Minecraft.getInstance().gui.setScreen(screen);
+            try {
+                var method = LightEditorScreen.class.getDeclaredMethod("openLinks");
+                method.setAccessible(true);
+                method.invoke(screen);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }));
+        shot(10, "le_links");
         this.steps.add(new Step(5, () -> Minecraft.getInstance().stop()));
         NeoForge.EVENT_BUS.register(this);
     }

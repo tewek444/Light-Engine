@@ -1,6 +1,6 @@
 package me.tewek.lightengine;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import me.tewek.lightengine.lightfield.LightFieldStore;
 import net.minecraft.commands.CommandSourceStack;
@@ -40,15 +40,15 @@ public final class LeRepairCommand {
     public static void register(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher) {
         for (String root : new String[]{"le", "light_engine"}) {
             dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal(root).then(LiteralArgumentBuilder.<CommandSourceStack>literal("repair")
-                    .requires(src -> src.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
+                    .requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
                     .executes(ctx -> repair(ctx.getSource(), BlockPos.containing(ctx.getSource().getPosition()), 40))
                     .then(Commands.argument("pos", BlockPosArgument.blockPos())
                             .executes(ctx -> repair(ctx.getSource(),
                                     BlockPosArgument.getLoadedBlockPos(ctx, "pos"), 40))
-                            .then(Commands.argument("radius", IntegerArgumentType.integer(8, 64))
+                            .then(Commands.argument("radius", IntegerArgument.integer(8, 64))
                                     .executes(ctx -> repair(ctx.getSource(),
                                             BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
-                                            IntegerArgumentType.getInteger(ctx, "radius")))))));
+                                            IntegerArgument.getInteger(ctx, "radius")))))));
         }
     }
 

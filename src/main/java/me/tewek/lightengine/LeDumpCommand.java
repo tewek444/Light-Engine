@@ -1,6 +1,6 @@
 package me.tewek.lightengine;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import me.tewek.lightengine.lightfield.LightFieldStore;
 import net.minecraft.commands.CommandSourceStack;
@@ -23,15 +23,15 @@ public final class LeDumpCommand {
 
     public static void register(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher) {
         for (String root : new String[]{"le", "light_engine"}) {
-            dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal(root).then(LiteralArgumentBuilder.<CommandSourceStack>literal("dump").requires(src -> src.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
-                    .then(Commands.argument("x", IntegerArgumentType.integer())
-                            .then(Commands.argument("y", IntegerArgumentType.integer())
-                                    .then(Commands.argument("z", IntegerArgumentType.integer())
+            dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal(root).then(LiteralArgumentBuilder.<CommandSourceStack>literal("dump").requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
+                    .then(Commands.argument("x", IntegerArgument.integer())
+                            .then(Commands.argument("y", IntegerArgument.integer())
+                                    .then(Commands.argument("z", IntegerArgument.integer())
                                             .executes(ctx -> dump(ctx.getSource(),
                                                     new BlockPos(
-                                                            IntegerArgumentType.getInteger(ctx, "x"),
-                                                            IntegerArgumentType.getInteger(ctx, "y"),
-                                                            IntegerArgumentType.getInteger(ctx, "z")),
+                                                            IntegerArgument.getInteger(ctx, "x"),
+                                                            IntegerArgument.getInteger(ctx, "y"),
+                                                            IntegerArgument.getInteger(ctx, "z")),
                                                     24)))))));
         }
     }

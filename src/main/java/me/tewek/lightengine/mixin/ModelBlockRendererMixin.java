@@ -64,14 +64,21 @@ public abstract class ModelBlockRendererMixin {
             p[2][i] = v.z();
             light[i] = instance.getLightCoords(i);
         }
-        QuadTinter.Result res = QuadTinter.compute(level, pos, quad.direction(), p[0], p[1], p[2], light, 4);
+        BlockAndTintGetter queryLevel = level;
+        if (!(queryLevel instanceof net.minecraft.world.level.Level)) {
+            net.minecraft.client.multiplayer.ClientLevel clientLevel = net.minecraft.client.Minecraft.getInstance().level;
+            if (clientLevel != null) {
+                queryLevel = clientLevel;
+            }
+        }
+        QuadTinter.Result res = QuadTinter.compute(queryLevel, pos, quad.direction(), p[0], p[1], p[2], light, 4);
         if (res == null) {
             return;
         }
         for (int i = 0; i < 4; i++) {
             instance.setLightCoords(i, res.light[i]);
-            instance.setColor(i, QuadTinter.scaleArgb(instance.getColor(i), res.mult, i * 3));
         }
+        instance.setColor(QuadTinter.scaleArgb(instance.getColor(), res.mult, 0));
     }
 
     @Unique
