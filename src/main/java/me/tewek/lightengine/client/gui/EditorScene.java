@@ -5,8 +5,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -233,8 +234,9 @@ public final class EditorScene {
     private static final Identifier IMG_ID =
             Identifier.fromNamespaceAndPath("lightengine", "gui/scene_field");
     private static NativeImage bakeImg;
-    private static DynamicTexture bakeTex;
-    private static boolean bakeRegistered;
+    /** GPU copy of {@link #bakeImg}, registered with the texture manager under {@link #IMG_ID}. */
+    private static TextureResources bakeTexture;
+    private static boolean bakeUploadPending;
     // Last baked inputs; animation forces a re-bake every frame while flying.
     private static int bakeX, bakeY, bakeW, bakeH, bakeRadius, bakeTint;
     private static float bakeZoom, bakeOx, bakeOy, bakeScale;
@@ -243,18 +245,42 @@ public final class EditorScene {
         if (bakeImg != null && (bakeImg.getWidth() != w || bakeImg.getHeight() != h)) {
             bakeImg.close();
             bakeImg = null;
+            closeBakeTexture();
         }
         if (bakeImg == null) {
             bakeImg = new NativeImage(NativeImage.Format.RGBA, w, h, false);
-            if (bakeTex != null) {
-                bakeTex.setPixels(bakeImg);
-            } else {
-                bakeTex = new DynamicTexture(() -> "lightengine:scene_field", bakeImg);
-            }
-            if (!bakeRegistered) {
-                Minecraft.getInstance().getTextureManager().register(IMG_ID, bakeTex);
-                bakeRegistered = true;
-            }
+            closeBakeTexture();
+        }
+    }
+
+    /** Drops the registered texture (the manager's provider does not own it). */
+    private static void closeBakeTexture() {
+        if (bakeTexture != null) {
+            Minecraft.getInstance().getTextureManager().release(IMG_ID);
+            bakeTexture.close();
+            bakeTexture = null;
+        }
+        bakeUploadPending = false;
+    }
+
+    /**
+     * Uploads the baked field on the client tick, outside GUI extraction, and
+     * registers it with the texture manager so the GUI can blit it by id (the
+     * same path vanilla uses for server favicons).
+     */
+    public static void tick() {
+        if (!bakeUploadPending || bakeImg == null) {
+            return;
+        }
+        bakeUploadPending = false;
+        TextureResources old = bakeTexture;
+        TextureResources next = TextureResources.from2dImage(
+                () -> "lightengine:gui/scene_field", bakeImg);
+        Minecraft.getInstance().getTextureManager().registerProvider(
+                IMG_ID, new ExternalTextureProvider(next));
+        bakeTexture = next;
+        if (old != null) {
+            old.close();
         }
     }
 
@@ -513,12 +539,15 @@ public final class EditorScene {
             bakeScale = smoothScale;
             bakeImg.fillRect(0, 0, clipW, clipH, 0);
             bakeField(radius, tintRgb, now, lo, hi, clipX0, clipY0, clipX1, clipY1);
-            bakeTex.upload();
+            bakeUploadPending = true;
         }
 
-        graphics.enableScissor(clipX0, clipY0, clipX1, clipY1);
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, IMG_ID, clipX0, clipY0, 0, 0, clipW, clipH, clipW, clipH);
-        graphics.disableScissor();
+        // One blit per frame instead of thousands of fills. The texture is
+        // re-uploaded on the next client tick whenever the inputs changed.
+        if (bakeTexture != null) {
+            graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, IMG_ID,
+                    clipX0, clipY0, 0.0F, 0.0F, clipW, clipH, clipW, clipH);
+        }
 
         // Selected block item sprite, standing on the center turf (live).
         // Size follows the scene zoom (no fixed clamps): tiny when zoomed
@@ -550,7 +579,7 @@ public final class EditorScene {
         int[] leg = legendRect(x, y, w, h);
         if (showLevels && numCount > 0) {
             float textScale = viewEff >= 28.0F ? 1.0F : 0.5F;
-            graphics.enableScissor(clipX0, clipY0, clipX1, clipY1);
+            // graphics.enableScissor(clipX0, clipY0, clipX1, clipY1);
             for (int i = 0; i < numCount; i++) {
                 float nx = numX[i];
                 float ny = numY[i];
@@ -573,7 +602,7 @@ public final class EditorScene {
                         0, -4, colorForLevel(numV[i]));
                 pose.popMatrix();
             }
-            graphics.disableScissor();
+            // graphics.disableScissor();
         }
         {
             Component name = center == null ? Component.literal("?") : center.getName();

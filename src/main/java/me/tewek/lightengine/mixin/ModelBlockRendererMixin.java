@@ -50,8 +50,12 @@ public abstract class ModelBlockRendererMixin {
     @Unique
     private static volatile boolean lightengine$warned;
 
+
+
+
     @Unique
     private static void lightengine$tint(BlockAndTintGetter level, BlockPos pos, BakedQuad quad, QuadInstance instance) {
+
         if (level == null || pos == null || quad == null || instance == null) {
             return;
         }
@@ -70,8 +74,8 @@ public abstract class ModelBlockRendererMixin {
         }
         for (int i = 0; i < 4; i++) {
             instance.setLightCoords(i, res.light[i]);
-            instance.setColor(i, QuadTinter.scaleArgb(instance.getColor(i), res.mult, i * 3));
         }
+        instance.setColor(QuadTinter.scaleArgb(instance.getColor(), res.mult, 0));
     }
 
     @Unique

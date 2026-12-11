@@ -1,11 +1,12 @@
 package me.tewek.lightengine.mixin;
 
 import me.tewek.lightengine.client.SodiumTintHook;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -19,11 +20,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Soft target: skipped silently if Indigo changes or is replaced.
  */
 @Pseudo
-@Mixin(targets = "net.fabricmc.fabric.impl.client.indigo.renderer.render.AltModelBlockRendererImpl", remap = false)
+@Mixin(targets = "net.fabricmc.fabric.impl.client.indigo.renderer.render.TerrainAltModelBlockRendererImpl", remap = false)
 public abstract class IndigoBlockRenderContextMixin {
-    @Inject(method = "transform", at = @At(value = "INVOKE", target = "tintQuad", shift = At.Shift.AFTER),
-            remap = false, require = 0)
-    private void lightengine$indigoTint(@Coerce Object quad, CallbackInfoReturnable<Boolean> cir) {
+
+    @Inject(method = "transform", at = @At("RETURN"), remap = false, require = 0)
+    private void lightengine$indigoTint(MutableQuadView quad, CallbackInfoReturnable<Boolean> cir) {
         SodiumTintHook.tintSodiumQuad(this, quad);
     }
 }

@@ -35,6 +35,7 @@ public final class SodiumTintHook {
 
     private static volatile boolean disabled;
 
+
     // ---- renderer-field cache (resolved once per Sodium renderer class) ----
     private static volatile Class<?> cachedRendererClass;
     private static volatile Field posField;
@@ -71,6 +72,7 @@ public final class SodiumTintHook {
         try {
             ensureRendererFields(renderer.getClass());
             ensureQuadHandles(quad.getClass());
+
             if (getLight == null || setLight == null) {
                 return;
             }
@@ -87,7 +89,15 @@ public final class SodiumTintHook {
             Object holder = infoField == null ? renderer : infoField.get(renderer);
             BlockPos pos = posField == null || holder == null ? null : (BlockPos) posField.get(holder);
             Object rawLevel = levelField == null || holder == null ? null : levelField.get(holder);
-            if (pos == null || !(rawLevel instanceof BlockAndLightGetter level)
+            Object effectiveLevel = rawLevel;
+            if (!(effectiveLevel instanceof net.minecraft.world.level.Level)) {
+                net.minecraft.client.multiplayer.ClientLevel clientLevel = net.minecraft.client.Minecraft.getInstance().level;
+                if (clientLevel != null) {
+                    effectiveLevel = clientLevel;
+                }
+            }
+
+            if (pos == null || !(effectiveLevel instanceof BlockAndLightGetter level)
                     || getColor == null || setColor == null || posX == null || posY == null || posZ == null) {
                 return;
             }
@@ -100,8 +110,10 @@ public final class SodiumTintHook {
             }
             QuadTinter.Result res = QuadTinter.compute(level, pos, face, p[0], p[1], p[2], light, 4);
             if (res == null) {
+
                 return;
             }
+
             for (int i = 0; i < 4; i++) {
                 int argb = (int) getColor.invoke(quad, i);
                 setColor.invoke(quad, i, QuadTinter.scaleArgb(argb, res.mult, i * 3));

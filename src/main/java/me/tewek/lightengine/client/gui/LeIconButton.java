@@ -3,11 +3,11 @@ package me.tewek.lightengine.client.gui;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 /**
  * Square icon button: same frame/click/sound behavior as {@link LeButton},
- * with a pixel icon instead of a label and an optional round dot
- * (e.g. update available).
+ * with a pixel icon instead of a label.
  */
 public class LeIconButton extends LeButton {
     /** Draws a glyph in an s*s box at (x, y). */
@@ -16,15 +16,10 @@ public class LeIconButton extends LeButton {
     }
 
     private final Icon icon;
-    private boolean dot;
 
     public LeIconButton(int x, int y, int size, Icon icon, Press onPress) {
         super(x, y, size, size, Component.empty(), onPress);
         this.icon = icon;
-    }
-
-    public void setDot(boolean dot) {
-        this.dot = dot;
     }
 
     @Override
@@ -36,14 +31,6 @@ public class LeIconButton extends LeButton {
         int ix = this.x + (this.width - s) / 2;
         int iy = this.y + (this.height - s) / 2;
         this.icon.draw(graphics, ix, iy, s);
-        if (this.dot) {
-            int bx = this.x + this.width - 6;
-            int by = this.y + 1;
-            int c = LeTheme.GOOD;
-            graphics.fill(bx + 1, by, bx + 4, by + 1, c);
-            graphics.fill(bx, by + 1, bx + 5, by + 4, c);
-            graphics.fill(bx + 1, by + 4, bx + 4, by + 5, c);
-        }
     }
 
     /** Gear glyph, 12x12: six teeth at 60 degrees, dark hub. */
@@ -87,16 +74,38 @@ public class LeIconButton extends LeButton {
         graphics.fill(cx - 1, y + 6, cx + 1, y + 8, c);
     }
 
-    /** Download arrow into a tray, 12x12. */
-    public static void drawDownload(GuiGraphicsExtractor graphics, int x, int y, int s) {
-        int cx = x + s / 2;
+    /** External-link glyph, 12x12: open box with an arrow leaving it. */
+    public static void drawLink(GuiGraphicsExtractor graphics, int x, int y, int s) {
         int c = LeTheme.TEXT;
-        graphics.fill(cx - 1, y + 1, cx + 1, y + 6, c);
-        graphics.fill(cx - 3, y + 4, cx + 3, y + 6, c);
-        graphics.fill(cx - 1, y + 6, cx + 1, y + 8, c);
-        graphics.fill(cx - 5, y + 10, cx + 5, y + 11, c);
-        graphics.fill(cx - 5, y + 8, cx - 4, y + 11, c);
-        graphics.fill(cx + 4, y + 8, cx + 5, y + 11, c);
+        graphics.fill(x + 1, y + 3, x + 6, y + 4, c);
+        graphics.fill(x + 1, y + 10, x + 9, y + 11, c);
+        graphics.fill(x + 1, y + 3, x + 2, y + 11, c);
+        graphics.fill(x + 8, y + 6, x + 9, y + 11, c);
+        for (int i = 0; i < 5; i++) {
+            graphics.fill(x + 5 + i, y + 6 - i, x + 6 + i, y + 7 - i, c);
+        }
+        graphics.fill(x + 7, y + 1, x + 11, y + 2, c);
+        graphics.fill(x + 10, y + 1, x + 11, y + 5, c);
+    }
+
+    /** Real site logos, 16x16 PNGs under assets/lightengine/textures/gui/. */
+    private static final Identifier TEX_GITHUB =
+            Identifier.fromNamespaceAndPath("lightengine", "textures/gui/link_github.png");
+    private static final Identifier TEX_MODRINTH =
+            Identifier.fromNamespaceAndPath("lightengine", "textures/gui/link_modrinth.png");
+    private static final Identifier TEX_CURSEFORGE =
+            Identifier.fromNamespaceAndPath("lightengine", "textures/gui/link_curseforge.png");
+
+    public static void drawGitHub(GuiGraphicsExtractor graphics, int x, int y, int s) {
+        graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, TEX_GITHUB, x, y, 0, 0, 16, 16, 16, 16);
+    }
+
+    public static void drawModrinth(GuiGraphicsExtractor graphics, int x, int y, int s) {
+        graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, TEX_MODRINTH, x, y, 0, 0, 16, 16, 16, 16);
+    }
+
+    public static void drawCurseForge(GuiGraphicsExtractor graphics, int x, int y, int s) {
+        graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, TEX_CURSEFORGE, x, y, 0, 0, 16, 16, 16, 16);
     }
 
     /** Copy glyph, 12x12: two overlapping page outlines. */
@@ -110,14 +119,6 @@ public class LeIconButton extends LeButton {
         graphics.fill(x + 1, y + 10, x + 7, y + 11, c);
         graphics.fill(x + 1, y + 4, x + 2, y + 11, c);
         graphics.fill(x + 6, y + 4, x + 7, y + 11, c);
-    }
-
-    public static Component dotTooltip() {
-        String remote = UpdateChecker.remoteVersion();
-        if (UpdateChecker.getState() == UpdateChecker.State.AVAILABLE && !remote.isEmpty()) {
-            return Component.translatable("lightengine.editor.update_available", remote);
-        }
-        return Component.translatable("lightengine.editor.update_tooltip");
     }
 
     public static void renderTooltip(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY,
