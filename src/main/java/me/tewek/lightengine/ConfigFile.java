@@ -16,7 +16,6 @@ public final class ConfigFile {
 
     public static final boolean DEFAULT_ENABLED = true;
     public static final String DEFAULT_CNFLVL = "1.0.0";
-    public static final boolean DEFAULT_CHECK_UPDATES = true;
     public static final int DEFAULT_COLOR_STRENGTH = 100;
     public static final String FILE_NAME = "lightengine-common.toml";
 

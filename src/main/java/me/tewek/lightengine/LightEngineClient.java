@@ -4,7 +4,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import me.tewek.lightengine.client.ColorLightEnv;
 import me.tewek.lightengine.client.LeClientDump;
 import me.tewek.lightengine.client.LightOverlayRenderer;
-import me.tewek.lightengine.client.gui.UpdateChecker;
+import me.tewek.lightengine.client.gui.Links;
 import me.tewek.lightengine.lightfield.ChromaTint;
 import me.tewek.lightengine.lightfield.LightField;
 import me.tewek.lightengine.lightfield.LightFieldStore;
@@ -78,19 +78,14 @@ public class LightEngineClient implements ClientModInitializer {
                             LightOverlayRenderer.announce(LightOverlayRenderer.toggle());
                             return 1;
                         }))
-                        .then(ClientCommandManager.literal("update_check")
+                        .then(ClientCommandManager.literal("links")
                                 .executes(ctx -> {
-                                    UpdateChecker.checkCurrent(LightEngine.LOADER);
-                                    tell("LightEngine: checking for updates...");
+                                    tell("LightEngine: " + Links.GITHUB);
+                                    tell("LightEngine: " + Links.MODRINTH);
+                                    tell("LightEngine: " + Links.CURSEFORGE);
+                                    tell("LightEngine: " + Links.ISSUES);
                                     return 1;
-                                })
-                                .then(ClientCommandManager.argument("version", StringArgumentType.word())
-                                        .executes(ctx -> {
-                                            String fake = StringArgumentType.getString(ctx, "version");
-                                            UpdateChecker.check(fake, LightEngine.LOADER);
-                                            tell("LightEngine: checking for updates as " + fake + "...");
-                                            return 1;
-                                        }))));
+                                })));
             }
             for (String root : new String[]{"le", "light_engine"}) {
                 dispatcher.register(ClientCommandManager.literal(root).then(ClientCommandManager.literal("dump_client").executes(ctx -> LeClientDump.run())));
