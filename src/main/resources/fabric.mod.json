@@ -7,6 +7,11 @@
   "authors": [
     "Tewek"
   ],
+  "contact": {
+    "homepage": "https://github.com/tewek444/Light-Engine",
+    "sources": "https://github.com/tewek444/Light-Engine",
+    "issues": "https://github.com/tewek444/Light-Engine/issues"
+  },
   "license": "MIT",
   "icon": "assets/lightengine/icon.png",
   "environment": "*",
