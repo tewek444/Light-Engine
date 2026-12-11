@@ -23,13 +23,7 @@ public final class Config {
     private Config() {
     }
 
-    /** Whether the background update check may run (client reads this). */
-    private static volatile boolean checkUpdates = true;
     private static volatile int colorStrength = ConfigFile.DEFAULT_COLOR_STRENGTH;
-
-    public static boolean isCheckUpdates() {
-        return checkUpdates;
-    }
 
     /** How strongly profile colors replace the vanilla warm block light, 0-100 percent. */
     public static int colorStrength() {
@@ -112,16 +106,6 @@ public final class Config {
             changed = true;
         }
 
-        boolean check = ConfigFile.DEFAULT_CHECK_UPDATES;
-        Object checkRaw = root.get("check_updates");
-        if (checkRaw instanceof Boolean b) {
-            check = b;
-        } else {
-            root.set("check_updates", check);
-            changed = true;
-        }
-        checkUpdates = check;
-
         int strength = ConfigFile.DEFAULT_COLOR_STRENGTH;
         Object strengthRaw = root.get("color_strength");
         if (strengthRaw instanceof Number number) {
@@ -140,7 +124,7 @@ public final class Config {
         Map<net.minecraft.resources.Identifier, LightProfileRegistry.Profile> fresh = new HashMap<>();
         for (Map.Entry<String, Object> entry : root.valueMap().entrySet()) {
             String key = entry.getKey();
-            if (key.equals("enabled") || key.equals("cnflvl") || key.equals("check_updates")
+            if (key.equals("enabled") || key.equals("cnflvl")
                     || key.equals("storage_format")) {
                 continue;
             }
@@ -268,8 +252,8 @@ public final class Config {
                     "LightEngine: {} profile(s) exceed the effective propagation cap {} (e.g. {}); stored values kept, waves capped (perf)",
                     capped, LightProfileRegistry.EFFECTIVE_MAX_RADIUS, cappedExample);
         }
-        LightEngine.LOGGER.info("LightEngine config: enabled={}, cnflvl={}, check_updates={}, profiles={} [{}]",
-                enabled, cnflvl, check, fresh.size(), detail);
+        LightEngine.LOGGER.info("LightEngine config: enabled={}, cnflvl={}, profiles={} [{}]",
+                enabled, cnflvl, fresh.size(), detail);
         return changed;
     }
 }

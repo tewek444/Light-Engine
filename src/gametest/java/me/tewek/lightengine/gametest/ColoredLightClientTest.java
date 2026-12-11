@@ -90,6 +90,19 @@ public class ColoredLightClientTest implements FabricClientGameTest {
             context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
             context.waitTicks(10);
             context.takeScreenshot("le_editor_right_click");
+            context.runOnClient(mc -> {
+                LightEditorScreen screen = new LightEditorScreen(null);
+                mc.gui.setScreen(screen);
+                try {
+                    var method = LightEditorScreen.class.getDeclaredMethod("openLinks");
+                    method.setAccessible(true);
+                    method.invoke(screen);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            context.waitTicks(10);
+            context.takeScreenshot("le_links");
             context.setScreen(() -> null);
         }
     }
