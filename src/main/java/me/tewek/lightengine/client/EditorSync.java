@@ -97,6 +97,10 @@ public final class EditorSync {
             me.tewek.lightengine.lightfield.ChromaTint.rescanLevel(mc.level, mc.level);
         } catch (Exception ignored) {
         }
+        try {
+            me.tewek.lightengine.client.voxy.VoxyEmitterStore.rescanProfiles(mc.level);
+        } catch (Exception ignored) {
+        }
         if (changed == null) {
             return;
         }

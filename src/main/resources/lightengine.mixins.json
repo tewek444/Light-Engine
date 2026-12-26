@@ -20,7 +20,10 @@
     "ModelBlockRendererMixin",
     "LiquidBlockRendererMixin",
     "PauseScreenMixin",
-    "sodium.SodiumBlockRendererMixin"
+    "sodium.SodiumBlockRendererMixin",
+    "voxy.VoxyShaderLoaderMixin",
+    "voxy.VoxySectionRendererMixin",
+    "voxy.VoxyIngestServiceMixin"
   ],
   "injectors": {
     "defaultRequire": 1

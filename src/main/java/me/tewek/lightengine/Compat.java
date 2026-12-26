@@ -15,6 +15,7 @@ public final class Compat {
     }
 
     private static volatile Boolean sodium;
+    private static volatile Boolean voxy;
     private static volatile Boolean iris;
     private static volatile Object irisApi;
     private static volatile Method irisInUse;
@@ -25,6 +26,15 @@ public final class Compat {
         if (v == null) {
             v = Platform.isModLoaded("sodium");
             sodium = v;
+        }
+        return v;
+    }
+
+    public static boolean isVoxyLoaded() {
+        Boolean v = voxy;
+        if (v == null) {
+            v = Platform.isModLoaded("voxy");
+            voxy = v;
         }
         return v;
     }
@@ -79,6 +89,6 @@ public final class Compat {
 
     public static String statusLine() {
         return "sodium=" + isSodiumLoaded() + " iris=" + isIrisLoaded()
-                + " shaders=" + isShaderPipelineActive();
+                + " shaders=" + isShaderPipelineActive() + " voxy=" + isVoxyLoaded();
     }
 }

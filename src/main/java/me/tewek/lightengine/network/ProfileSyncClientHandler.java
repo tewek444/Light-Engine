@@ -42,6 +42,10 @@ public final class ProfileSyncClientHandler {
             ChromaTint.rescanLevel(level, level);
         } catch (Exception ignored) {
         }
+        try {
+            me.tewek.lightengine.client.voxy.VoxyEmitterStore.rescanProfiles(level);
+        } catch (Exception ignored) {
+        }
         if (payload.profiles() == null) {
             return;
         }
