@@ -36,5 +36,12 @@ public abstract class LevelChunkMixin {
             ChromaTint.onBlockChanged(level, pos, cir.getReturnValue(), newState);
         } catch (Exception ignored) {
         }
+        try {
+            if (level.isClientSide() && me.tewek.lightengine.LightProfileRegistry.isEnabled()
+                    && me.tewek.lightengine.client.voxy.VoxyEmitterStore.isActive()) {
+                me.tewek.lightengine.client.voxy.VoxyEmitterStore.onBlockChanged(level, pos, newState);
+            }
+        } catch (Exception ignored) {
+        }
     }
 }

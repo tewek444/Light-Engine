@@ -370,6 +370,33 @@ public final class ChromaTint {
         return out;
     }
 
+    /** Flat copy of one emitter for consumers that must not touch the live map (Voxy LOD grid). */
+    public record Snapshot(int x, int y, int z, int radius, float lr, float lg, float lb) {
+    }
+
+    /** Collects a weakly-consistent copy of every emitter of a level. */
+    public static void collectSnapshots(Object levelKey, List<Snapshot> out) {
+        if (out == null) {
+            return;
+        }
+        ConcurrentHashMap<Long, ConcurrentHashMap<Long, Emitter>> chunks =
+                levelKey == null ? null : BY_LEVEL.get(levelKey);
+        if (chunks == null) {
+            return;
+        }
+        for (ConcurrentHashMap<Long, Emitter> cell : chunks.values()) {
+            for (Map.Entry<Long, Emitter> e : cell.entrySet()) {
+                Emitter em = e.getValue();
+                if (em == null || em.radius() <= 0) {
+                    continue;
+                }
+                long k = e.getKey();
+                out.add(new Snapshot(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k),
+                        em.radius(), em.lr(), em.lg(), em.lb()));
+            }
+        }
+    }
+
     /** Every known emitter of a level with its radius (environment re-bake). */
     public static List<Added> allEmitters(Object levelKey) {
         List<Added> out = new ArrayList<>();
