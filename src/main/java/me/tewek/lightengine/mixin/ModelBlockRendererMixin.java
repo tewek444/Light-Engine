@@ -23,9 +23,8 @@ import org.spongepowered.asm.mixin.injection.At;
  * per-vertex light coordinates and color multipliers ({@link QuadTinter}),
  * passes the new light array straight through, and applies the per-vertex
  * colors via {@link TintingVertexConsumer} — vanilla only takes one color per
- * quad, which is what made hue step block by block. Any failure falls back
- * to the untouched vanilla call: this hook can only cost color, never a
- * crash.</p>
+ * quad, which is what made hue step block by block. If tint computation
+ * fails, the original consumer and lightmap are used.</p>
  */
 @Mixin(ModelBlockRenderer.class)
 public abstract class ModelBlockRendererMixin {
@@ -45,7 +44,9 @@ public abstract class ModelBlockRendererMixin {
         } catch (Throwable t) {
             lightengine$warnOnce(t);
         }
-        if (res == null) {
+        // Ponder ghost blocks accept whole quads only. Our wrapper emits individual vertices.
+        if (res == null || consumer.getClass().getName().equals(
+                "net.createmod.catnip.impl.client.render.model.UniversalMeshEmitter")) {
             original.call(consumer, pose, quad, brightness, red, green, blue, alpha, lightmap, overlay, readAlpha);
             return;
         }
